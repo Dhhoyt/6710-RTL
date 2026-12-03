@@ -59,7 +59,9 @@ set_db / .lp_insert_clock_gating false
 ####################################################################
 
 
-read_hdl -sv { ../src/fixed_point_multiply.v ../src/dff.v ../src/mux.v ../src/sin_cos_lut.v ../src/transform_indexer.v ../src/butterfly_unit.v ../src/controller.v ../src/fft.v ../src/fft_top.v }
+read_hdl -sv { ../src/fixed_point_multiply.v ../src/dff.v ../src/mux.v
+  ../src/sin_cos_lut.v ../src/transform_indexer.v ../src/butterfly_unit.v
+  ../src/controller.v ../src/fft.v ../innovus/RTL/fft_top.v }
 
 elaborate $DESIGN
 puts "Runtime & Memory after 'read_hdl'"
@@ -73,7 +75,7 @@ check_design -unresolved
 ## Constraints Setup
 ####################################################################
 
-read_sdc ./SDC/fft.sdc
+read_sdc ./SDC/fft_top.sdc
 puts "The number of exceptions is [llength [vfind "design:$DESIGN" -exception *]]"
 
 
