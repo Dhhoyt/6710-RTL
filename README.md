@@ -106,3 +106,42 @@ Do not add the full gate hierarchy recursively to the Wave window; the helper
 script already adds the top-level transaction and checker signals needed for a
 legible capture. The proprietary PDK library itself must not be copied into
 the repository or submission.
+
+## FFT place and route on CADE
+
+Make sure the CADE checkout has your latest changes. The FFT Innovus
+configuration already points to the FFT netlist, SDC, and pad placement
+file. The checked-in mapped netlist includes the corner, VDD, and VSS
+pads. If you regenerate the netlist, check that those pads are present
+in `module fft_top` before import.
+
+Connect with X11 forwarding and launch Innovus from the `innovus/`
+directory. Source the course environment from the repository root in
+`tcsh`.
+
+```sh
+ssh -Y cade
+cd ~/path/to/6710-RTL
+tcsh
+source setup_env.sh
+cd innovus
+innovus
+```
+
+In the Innovus console, load the script and run import and floorplanning.
+
+```tcl
+source SCRIPTS/place_route.tcl
+do_steps 1 2
+```
+
+Confirm Innovus loaded `fft_top` and the pads are on the expected sides.
+Then continue in the same Innovus session through export.
+
+```tcl
+do_steps 3 13
+```
+
+Start at step 1 in a fresh session. Step 0 clears the loaded design.
+Step 13 writes `innovus/GDS/fft_top.gds` and
+`innovus/HDL/PLACED/fft_top_placed_virtuoso.v`.
