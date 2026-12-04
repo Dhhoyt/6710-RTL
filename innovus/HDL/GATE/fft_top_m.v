@@ -79010,6 +79010,14 @@ module fft_top(clk, rst, data_in, begin_input, begin_output, data_out,
        .begin_input (begin_input_PAD), .begin_output
        (begin_output_PAD), .data_out (data_out_PAD), .input_ready
        (input_ready_PAD), .output_ready (output_ready_PAD));
+
+  pad_corner corner0 ();
+  pad_corner corner1 ();
+  pad_corner corner2 ();
+  pad_corner corner3 ();
+  pad_vdd vdd0 ();
+  pad_gnd vss0 ();
+
   pad_in begin_input_pad(.pad (begin_input), .DataIn (begin_input_PAD));
   pad_in begin_output_pad(.pad (begin_output), .DataIn
        (begin_output_PAD));
