@@ -1,9 +1,8 @@
 # place_route.tcl
-#Change the design name as well as the required density
+#Change the design name as needed
 #set design					topmodule_withpads
 set design					fft_top
-set density					0.40 ;# target core utilization, with room below the 45% placement cap
-set max_route_layer 4
+set max_route_layer 4 ;# placement and clock-tree routing
 set min_route_layer 2
 
 
@@ -110,17 +109,15 @@ proc import_design {{how "init"}} {
 proc floorplan_design {} {
    global design
    global root
-   global density
    put_header [concat "Floorplanning " $design "..."]
 
-   set ASPECT_RATIO   1.0    ;# rectangle with height = 1.0*width
-   set CORE_TO_LEFT   80     ;# micron
-   set CORE_TO_BOTTOM 80     ;# micron
-   set CORE_TO_RIGHT  80     ;# micron
-   set CORE_TO_TOP    80     ;# micron
+   set CORE_TO_LEFT   24     ;# micron
+   set CORE_TO_BOTTOM 24     ;# micron
+   set CORE_TO_RIGHT  24     ;# micron
+   set CORE_TO_TOP    24     ;# micron
 
-   # Size the core from the mapped FFT cells. Its memory uses flip-flops.
-   floorPlan -site core7T -r $ASPECT_RATIO $density $CORE_TO_LEFT $CORE_TO_BOTTOM $CORE_TO_RIGHT $CORE_TO_TOP
+   # Set the die size including pads. The margins reserve space for the power ring.
+   floorPlan -site core7T -noSnapToGrid -d 1500 1500 $CORE_TO_LEFT $CORE_TO_BOTTOM $CORE_TO_RIGHT $CORE_TO_TOP
    setDrawView fplan
    fit
 
@@ -196,20 +193,19 @@ proc place_io_add_io_filler {} {
 
     put_header "Adding power nets..."
 
-    set POWER_NETS    "VDD VDD VSS VSS"  ;# from core
+    set POWER_NETS    "VDD VSS"
     set CENTER_RING   1         ;# center rings between I/O and core
-    set WIDTH         10       ;# width of ring segments
     set SPACING       4       ;# spacing of ring segments
 
     set LAYERS  {top METAL5 bottom METAL5 left METAL6 right METAL6}
     set EXTEND  {} ;# tl, tr, bl, bt, lt, rt, lb, rb
 
-   # add power around core
+   # Two 6 micron rings and a 4 micron gap fit the 24 micron channel.
    addRing \
       -type core_rings -follow core \
       -nets $POWER_NETS \
       -center $CENTER_RING \
-      -width {top 10 bottom 10 left 10 right 10} \
+      -width {top 6 bottom 6 left 6 right 6} \
       -spacing {top 4 bottom 4 left 4 right 4} \
       -center 1 \
       -layer $LAYERS \
@@ -322,12 +318,17 @@ proc place_core_cells {} {
    setPlaceMode -timingDriven true \
                 -congEffort high \
                 -placeIOPins 1 \
-                -place_global_max_density 0.45
+                -place_global_max_density 0.89
                         
     
             
    place_design
    setDrawView place
+
+   # Repair the heavily loaded memory buses before building the clock tree.
+   timeDesign -preCTS -outDir ${rpt_dir}/preopt
+   setOptMode -fixFanoutLoad true
+   optDesign -preCTS -outDir ${rpt_dir}/prects
 
    
    checkPlace ${rpt_dir}/place.rpt
@@ -391,7 +392,6 @@ proc create_clock_tree {{opt ""}} {
 #
 proc route_design {} {
    global design   
-   global max_route_layer
    global cpu_number
 
 
@@ -402,7 +402,8 @@ proc route_design {} {
    set route_tdr_effort 5     ;# 0..10 - 0: opt. congestion; 1: opt. timing
    set rpt_dir "RPT/$design"
 
-   setDesignMode -topRoutingLayer $max_route_layer
+   # METAL5 gives signals room to route and clear antenna violations at this die size.
+   setDesignMode -topRoutingLayer 5
    setNanoRouteMode \
       -routeWithTimingDriven true \
       -routeTdrEffort $route_tdr_effort \
@@ -537,6 +538,9 @@ proc generate_reports {} {
 
    reportNetStat > ${rpt_dir}/netlist_stats_final.rpt
    report_area > ${rpt_dir}/area_final.rpt
+   setAnalysisMode -analysisType onChipVariation -cppr both
+   timeDesign -postRoute -outDir ${rpt_dir}/setup
+   timeDesign -postRoute -hold -outDir ${rpt_dir}/hold
    report_timing > ${rpt_dir}/timing_final.rpt
    summaryReport -noHtml -outfile ${rpt_dir}/summary_report.rpt
 }

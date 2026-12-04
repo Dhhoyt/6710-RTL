@@ -110,10 +110,12 @@ the repository or submission.
 ## FFT place and route on CADE
 
 Make sure the CADE checkout has your latest changes. The FFT Innovus
-configuration already points to the FFT netlist, SDC, and pad placement
-file. The checked-in mapped netlist includes the corner, VDD, and VSS
-pads. If you regenerate the netlist, check that those pads are present
-in `module fft_top` before import.
+configuration uses the tracked `innovus/HDL/GATE/fft_top_m.v`,
+`innovus/SDC/fft_top_m.sdc`, and `innovus/SCRIPTS/place_io_fft.io`.
+The mapped netlist includes the corner, VDD, and VSS pads. You can
+generate the GDS from these inputs without rerunning Genus. If you
+regenerate the netlist, check that those pads are present in
+`module fft_top` before import.
 
 Connect with X11 forwarding and launch Innovus from the `innovus/`
 directory. Source the course environment from the repository root in
@@ -136,12 +138,16 @@ do_steps 1 2
 ```
 
 Confirm Innovus loaded `fft_top` and the pads are on the expected sides.
-Then continue in the same Innovus session through export.
+Run `dbGet top.fplan.box` and confirm it returns `0.0 0.0 1500.0 1500.0`
+in micrometers. Then continue in the same Innovus session through export.
 
 ```tcl
 do_steps 3 13
 ```
 
 Start at step 1 in a fresh session. Step 0 clears the loaded design.
-Step 13 writes `innovus/GDS/fft_top.gds` and
+Step 13 generates `innovus/GDS/fft_top.gds` and
 `innovus/HDL/PLACED/fft_top_placed_virtuoso.v`.
+Review the antenna, geometry and connectivity reports in `innovus/RPT`
+and the final setup and hold reports under `innovus/RPT/setup` and
+`innovus/RPT/hold` before tapeout.
