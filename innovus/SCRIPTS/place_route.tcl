@@ -1,8 +1,8 @@
 # place_route.tcl
 #Change the design name as well as the required density
 #set design					topmodule_withpads
-set design					soc_top
-set density					0.60
+set design					fft_top
+set density					0.40 ;# target core utilization, with room below the 45% placement cap
 set max_route_layer 4
 set min_route_layer 2
 
@@ -70,11 +70,11 @@ proc save_design step {
 #
 proc restore_design step {
    global design
-   global root
 
    set path "./DBS/${design}-${step}.enc.dat"
    if [file exists $path] {
-      restoreDesign $path $root
+      # Restore with the full top-level module name.
+      restoreDesign $path $design
    } else {
       puts "-e- No design saved as $path"
    }
@@ -91,8 +91,10 @@ proc import_design {{how "init"}} {
    put_header [concat "Importing " $design " " $how "..."]
 
    switch $how {
-      "init"      {  uplevel #0 source CONF/picosoc.globals
+      "init"      {  uplevel #0 source CONF/fft.globals
                      init_design
+                     # A fresh checkout has no checkpoint or report directory.
+                     file mkdir DBS $::rpt_dir
                      save_design import
                   }
       "restore"   {  restore_design import  }
@@ -112,34 +114,17 @@ proc floorplan_design {} {
    put_header [concat "Floorplanning " $design "..."]
 
    set ASPECT_RATIO   1.0    ;# rectangle with height = 1.0*width
-   set HEIGHT         910    ; #750
-   set WIDTH          1070   ; #1080
    set CORE_TO_LEFT   80     ;# micron
    set CORE_TO_BOTTOM 80     ;# micron
    set CORE_TO_RIGHT  80     ;# micron
    set CORE_TO_TOP    80     ;# micron
 
-   floorPlan -site core7T -s $WIDTH $HEIGHT $CORE_TO_LEFT $CORE_TO_BOTTOM $CORE_TO_RIGHT $CORE_TO_TOP
+   # Size the core from the mapped FFT cells. Its memory uses flip-flops.
+   floorPlan -site core7T -r $ASPECT_RATIO $density $CORE_TO_LEFT $CORE_TO_BOTTOM $CORE_TO_RIGHT $CORE_TO_TOP
    setDrawView fplan
    fit
 
-           
-    ###### LEFT BOTTOM RIGHT TOP
-    placeInstance soc/soc_memory_sram_2 318 315 R180
-    addHaloToBlock 8 8 8 8 -fromInstBox -snapToSite soc/soc_memory_sram_2
-
-    placeInstance soc/soc_memory_sram_1 318 1057 R0
-    addHaloToBlock 8 8 8 8  -fromInstBox -snapToSite soc/soc_memory_sram_1
- 
-    placeInstance soc/soc_cpu_cpuregs_reg_1 315 575 R0 
-    addHaloToBlock 2 2 2 2 -fromInstBox -snapToSite soc/soc_cpu_cpuregs_reg_1
-    #addRoutingHalo -allBlocks -space 10 -bottom METAL1 -top METAL3
-
-    placeInstance soc/soc_cpu_cpuregs_reg_2 315 805 R0
-    addHaloToBlock 2 2 2 2  -fromInstBox -snapToSite soc/soc_cpu_cpuregs_reg_2
-
-                
-    save_design fplan
+   save_design fplan
 }
 
 
@@ -569,9 +554,9 @@ proc export_design {} {
    #To be used for importing into Virtuoso
    saveNetlist -includePowerGround -excludeLeafCell  "./HDL/PLACED/${design}_placed_virtuoso.v"
    #To be used for modelsim verification (does not contain VDD/VSS ports)
-   saveNetlist -excludeLeafCell "../HDL/PLACED/${design}_placed_modelsim.v"
+   saveNetlist -excludeLeafCell "./HDL/PLACED/${design}_placed_modelsim.v"
 
-	exec mkdir -p SDF
+	exec mkdir -p SDF GDS
 	#write_sdf ‐view wc SDF/${design}_placed.sdf
 	write_sdf SDF/${design}_placed.sdf
 
