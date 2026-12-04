@@ -151,3 +151,64 @@ Step 13 generates `innovus/GDS/fft_top.gds` and
 Review the antenna, geometry and connectivity reports in `innovus/RPT`
 and the final setup and hold reports under `innovus/RPT/setup` and
 `innovus/RPT/hold` before tapeout.
+
+## FFT tapeout on CADE
+
+After Innovus export, return to the repository root in your CADE shell
+(`cd ..` if you are in `innovus/`). If you opened a fresh shell, enter
+`tcsh` and run `source setup_env.sh` from the repository root.
+The tapeout flow uses `innovus/GDS/fft_top.gds`,
+`innovus/HDL/PLACED/fft_top_placed_virtuoso.v`, and the course
+`$pdk_dir/tsmc18/tsmc18.layermap`. The import and Calibre checks run from
+the shell without an X11 connection.
+
+1. **Import the layout and run the pad checks.**
+
+   ```sh
+   python3 virtuoso/tapeout.py import && python3 virtuoso/tapeout.py check-pads
+   ```
+
+   `check-pads` adds VDD and VSS pins and labels on `METAL6 pin` at the
+   two supply pads. It builds the LVS source from a copy of the placed
+   Verilog and the course cell schematics. That copy exposes VDD and VSS
+   as ports and omits the device-free corner cells from the source
+   netlist. The corner geometry is included in the layout checks.
+   Check `pads/drc.summary` for zero results and `lvs/lvs.report` for
+   `CORRECT` in the printed run directory. To inspect the pins, open
+   `fft_top/fft_top/layout` in Virtuoso from `build/tapeout/`.
+   To check the same layout again, rerun `check-pads`. For a fresh Innovus
+   export, use a new `--work` directory for each tapeout command.
+
+2. **Add the sealring.** Run from the repo root after the pad checks pass.
+
+   ```sh
+   python3 virtuoso/tapeout.py seal
+   ```
+
+   `seal` places the course sealring and connects it to the left-side
+   VSS pad on `METAL6 dummy` per the tapeout guide §9. It copies the port
+   labels into the sealed cell so Calibre can read them at the top level.
+
+3. **Fill and verify.**
+
+   ```sh
+   python3 virtuoso/tapeout.py fill
+   python3 virtuoso/tapeout.py verify
+   ```
+
+   Fill imports both Calibre outputs, removes four isolated Metal 6
+   dummy tiles flagged by full-chip DRC for this floorplan, and assembles
+   `fft_top/fft_top_final/layout`. Inspect dummy-layer alignment. If
+   DRC or LVS fails, use the reports to fix the layout and rerun
+   `verify`. If you need to regenerate fill, use
+   `fill --cell fft_top_final_v2` and use the same `--cell` with
+   `verify`.
+
+4. **Submit the checked GDS.** Review the full-chip DRC summary and LVS
+   report, then copy the `layout.gds` printed by the passing `verify`
+   run to the required `name1_name2_name3_name4_.gds` filename. Upload
+   that copy to Canvas.
+
+Each command prints its run directory under `build/tapeout/`, where the
+logs and generated runsets are saved. The runner needs Python 3.9+ and
+the campus Virtuoso, Calibre, and TSMC 180 nm setup.
