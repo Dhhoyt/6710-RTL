@@ -62,7 +62,7 @@ Below is the table reported in `final_area.rpt`. Units are in $mu m^2$, which tr
 
 #set text(size: 10pt)
 
-Below is a truncated version of the table reported in `fft_top_power.rpt`. Units are in mW, which translates to roughly 13 mW of power.
+Below is a truncated version of the table reported in `fft_top_power.rpt`. Units are in Watts, which translates to roughly 13 mW of power.
 
 #set text(size: 8pt)
 #table(
