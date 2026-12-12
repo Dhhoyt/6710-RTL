@@ -52,6 +52,8 @@ Zheng et al @zheng_et_al_2021 present an implementation of the FFT algorithm for
 
 = Block Level Design
 
+#figure(image("block_diagram.png"))
+
 Our system implements a single butterfly unit in order to perform the FFT algorithm sequentially which trades off speed in order to save on space and die complexity. This butterfly unit receives input from two registers and a lookup table for our $sin$ and $cos$ values.
 
 The lookup table is implemented by hard coding $N/4$ samples of the first sin on the range $[0, pi/2]$, where $N$ is the block size. It uses symmetries for the rest of the $sin$ values, and a phase shift for the $cos$ values.
