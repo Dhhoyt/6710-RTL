@@ -44,7 +44,19 @@ This project obviously did not yield the fastest or the most efficient FFT imple
 
 = Block Level Design
 
-#lorem(50)
+Our system implements a single butterfly unit in order to perform the FFT algorithm sequentially which trades off speed in order to save on space and die complexity. This butterfly unit receives input from two registers and a lookup table for our $sin$ and $cos$ values.
+
+The lookup table is implemented by hard coding $N/4$ samples of the first sin on the range $[0, pi/2]$, where $N$ is the block size. It uses symmetries for the rest of the $sin$ values, and a phase shift for the $cos$ values.
+
+A memory of $N$ samples is used to hold the signal and intermediate values during processing. Each sample is complex, so the memory stores $2N$ 16-bit words with the real and imaginary parts interleaved. The memory has a single read/write port, so the butterfly unit cannot fetch both of its operands at once. Instead, four holding registers (`a_real`, `a_imag`, `b_real`, and `b_imag`) sit between the memory and the butterfly unit. The data from memory is loaded into these registers one word per cycle, and the address low bit selects whether a word goes to the real or imaginary register.
+
+The butterfly unit itself is purely combinational. It multiplies $b$ by the twiddle factor $W = cos + j sin$ from the lookup table using four fixed point multipliers, combines the products with an adder and a subtractor to form $q = b W$, and then outputs $a + q$ and $a - q$. The lookup table coefficients are Q1.15 while the samples are Q8.8, so each multiplier takes the product and keeps only the bits that line up with the sample's binary point. The 16-bit width means we do not need any extra scaling logic, but it also means intermediate values can overflow if the input signal is too large.
+
+A controller, implemented as a finite state machine, sequences the whole system. It has an idle state, an input state, an output state, and a done state, along with eight states for each butterfly operation: four to load `a_real`, `a_imag`, `b_real`, and `b_imag` from memory, and four to write `sum_real`, `sum_imag`, `diff_real`, and `diff_imag` back. A multiplexer in front of the memory write port selects between the incoming data and these four butterfly outputs. Since each butterfly takes eight cycles, an FFT of block size $N$ takes $8 (N / 2) log_2 N$ cycles, which is easily fast enough at 50 MHz.
+
+The controller uses two counters to walk through the algorithm: a stage counter that runs from $0$ to $log_2 N - 1$, and a pair counter that runs through the $N / 2$ butterflies in each stage. These are fed into a `transform_indexer` module, which is purely combinational and produces the memory index of the top and bottom inputs and the twiddle factor angle for the current butterfly. The top index is built by rotating the bits of the pair counter, and the bottom index is the top index with a single bit set, which is how the in-place decimation in time algorithm pairs up elements. The angle is the pair counter shifted by an amount determined by the stage. Because the algorithm is performed in place, the output is bit-reversed. We fix this on the way out by reversing the order of the address bits when reading the memory during the output state, which costs only wiring.
+
+To keep the pin count small, all data enters and leaves the chip serially, one bit per cycle. An input shift register collects 16 bits of `data_in` into a word, which is then written to memory by the controller, and an output shift register loads a word from memory and shifts it out on `data_out`. The system is driven by two handshake signals: `begin_input` starts a transfer after `input_ready` is high, and `begin_output` starts reading results back after `output_ready` goes high at the end of the transform. The top level `fft_top` module wraps the core with input and output pads for the eight external signals.
 
 = Simulated Results
 
