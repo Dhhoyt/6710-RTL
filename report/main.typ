@@ -98,7 +98,7 @@ To keep the pin count small, all data enters and leaves the chip serially, one b
 
 The simulated area used approximately $1.3 "mm"^2$. The design runs at 50 MHz and consumes 13 mW of power.
 
-@final_area_rpt is the table reported in `final_area.rpt`. Units are in $mu m^2$, which translates to roughly $1.3 "mm"^2$ of area.
+@final_area_rpt is the table reported in `final_area.rpt` by Genus. Units are in $mu m^2$, which translates to roughly $1.3 "mm"^2$ of area.
 
 #figure(
   table(
@@ -108,22 +108,38 @@ The simulated area used approximately $1.3 "mm"^2$. The design runs at 50 MHz an
     `fft_top`, [], $36416$, $977723.738$, $335095.595$, $1312819.334$,
     `fft_core`, `fft`, $36408$, $873179.738$, $335005.568$, $1208185.306$,
   ),
-  caption: "Area report for the FFT implementation",
+  caption: "Genus area report for the FFT implementation",
   placement: top,
   scope: "parent",
 ) <final_area_rpt>
 
-@fft_top_power_rpt is a truncated version of the table reported in `fft_top_power.rpt`. Units are in Watts, which translates to roughly 13 mW of power.
+@area_final_rpt is the table reported in `area_final.rpt` by Innovus. Units are in $mu m^2$, which translates to roughly $1.3 "mm"^2$ of area. I'm unsure why the area went down slightly from synthesis to place and route -- that seems unintuitive to me.
 
 #figure(
   table(
     align: center,
-    columns: 6,
-    [*Instance*], [*Module*], [*Cell Count*], [*Cell Area*], [*Net Area*], [*Total Area*],
-    `fft_top`, [], $36416$, $977723.738$, $335095.595$, $1312819.334$,
-    `fft_core`, `fft`, $36408$, $873179.738$, $335005.568$, $1208185.306$,
+    columns: 4,
+    [*Hinst Name*], [*Module Name*], [*Inst Count*], [*Total Area*],
+    `fft_top`, [], $40357$, $1293834.643$,
+    `fft_core`, `fft`, $40339$, $866392.755$,
   ),
-  caption: "Area report for the FFT implementation",
+  caption: "Innovus area report for the FFT implementation",
+  placement: top,
+  scope: "parent",
+) <area_final_rpt>
+
+@fft_top_power_rpt is a truncated version of the table reported in `fft_top_power.rpt`. Units are in Watts, which translates to roughly 13 mW of power.
+
+
+#figure(
+  table(
+    align: center,
+    columns: 5,
+    [], [*Leakage (W)*], [*Internal (W)*], [*Switching (W)*], [*Total (W)*],
+    [*Subtotal*], [2.28020e-06], [9.15694e-03], [3.84565e-03], [1.30049e-02],
+    [*Percentage*], $0.02%$, $70.41%$, $29.57%$, $100.00%$,
+  ),
+  caption: "Genus power report for the FFT implementation",
   placement: top,
   scope: "parent",
 ) <fft_top_power_rpt>
@@ -154,6 +170,40 @@ Since units are in nanoseconds, this sets a clock period of 20 ns, which transla
   placement: top,
   scope: "parent",
 ) <full_chip_layout_zoom>
+
+@timing_report shows an abridged summary of the slack in `final.rpt` reported by Genus. The slack is never negative, which means that the design meets the timing requirements set by the SDC file. Additionally, while it is much too large to fit in the report, `final_time.rpt` shows that every path is met.
+
+#figure(
+  table(
+    columns: 5,
+    [*Metric*], [*generic*], [*map*], [*syn_opt*], [*final*],
+    [Slack (ps):], $5,504$, $4,666$, $4,665$, $4,665$,
+  ),
+) <timing_report>
+
+@timing_final_rpt shows the first few lines of the `timing_final.rpt` file reported by Innovus. The singular path that it reports is met and all necessary times are positive, which means that the design meets the timing requirements.
+
+#figure(
+  ```
+  Path 1: MET Setup Check with Pin fft_core/memory_reg[240][15]/CLK 
+  Endpoint:   fft_core/memory_reg[240][15]/D          (^) checked with  leading 
+  edge of 'clk'
+  Beginpoint: fft_core/control_stage_counter_reg[1]/Q (^) triggered by  leading 
+  edge of 'clk'
+  Path Groups: {clk}
+  Analysis View: wc
+  Other End Arrival Time          2.612
+  - Setup                         0.235
+  + Phase Shift                  20.000
+  + CPPR Adjustment               0.000
+  = Required Time                22.378
+  - Arrival Time                 19.192
+  = Slack Time                    3.186
+  ```,
+  caption: "Timing report for the FFT implementation",
+  placement: top,
+  scope: "parent",
+) <timing_final_rpt>
 
 = Physical Verification
 
