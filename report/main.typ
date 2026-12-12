@@ -34,7 +34,9 @@ The Fast Fourier Transform (FFT) is an efficient algorithm for computing the DFT
 
 = Motivation
 
-#lorem(50)
+One of the members of the team (Dallin Hoyt) has a background in signal processing and has worked with Fourier transforms in the past. All members of the team enjoyed working with mathematics and algorithms, so the FFT was a natural choice for a project. The team also wanted to implement a well-known algorithm in hardware, and the FFT is a widely used algorithm with many applications. This allowed the project to be verified very easily by checking the output of the hardware implementation against a known correct software implementation of the FFT in Python.
+
+This project obviously did not yield the fastest or the most efficient FFT implementation, but it was a good learning experience for the team to implement a well-known algorithm in hardware and to learn about the design flow for VLSI.
 
 = Related Work
 
