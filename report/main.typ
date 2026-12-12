@@ -78,6 +78,24 @@ To keep the pin count small, all data enters and leaves the chip serially, one b
 
 = Simulated Results
 
+@rtl_waveform shows the RTL ModelSim simulation waveform for the FFT implementation. Because we have a block size of 512, the simulation is not very visible from a birds' eye view.
+
+#figure(
+  image("rtl_waveform.png"),
+  caption: "RTL simulation waveform for the FFT implementation",
+  placement: top,
+  scope: "parent",
+) <rtl_waveform>
+
+@netlist_waveform shows the gate-level netlist ModelSim simulation waveform for the FFT implementation. While the zoom also does obscure quite a bit, you can tell it shows the same waveform as the RTL simulation, which means that the synthesis process did not introduce any functional errors. We additionally ran the netlist against the same Python implementation of the FFT that we used to verify the RTL simulation, and it produced the same output, which further confirms that the synthesis process did not introduce any functional errors.
+
+#figure(
+  image("netlist_waveform.png"),
+  caption: "Gate-level netlist simulation waveform for the FFT implementation",
+  placement: top,
+  scope: "parent",
+) <netlist_waveform>
+
 The simulated area used approximately $1.3 "mm"^2$. The design runs at 50 MHz and consumes 13 mW of power.
 
 @final_area_rpt is the table reported in `final_area.rpt`. Units are in $mu m^2$, which translates to roughly $1.3 "mm"^2$ of area.
