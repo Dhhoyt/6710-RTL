@@ -40,7 +40,15 @@ This project obviously did not yield the fastest or the most efficient FFT imple
 
 = Related Work
 
-#lorem(50)
+There are several well-known FFT implementations in hardware already. We chose not to use any of these implementations as a reference for our design, as we wanted the experience of designing the hardware ourselves. The primary reference we used for our design was the original paper by Cooley and Tukey, as well as the Wikipedia page for the FFT algorithm.
+
+Nevertheless, we'll cite some related work here for completeness.
+
+Vanmathi et al @vanmathi_et_al_2014 present an implementation of the FFT algorithm for FPGAs. Their implementation, however, uses IEEE floating point numbers, which are much more space intensive. They reduce space by using a block size of 16, while our design supports a block size of 512. Additionally, their design is synthesized for an FPGA, while our design is synthesized for an ASIC.
+
+Le Huy et al @le_huy_et_al_2017 present an implementation of the FFT algorithm for ASICs. Their design is asynchronous, while ours is synchronous. They also only support a block size of 8, while our design supports a block size of 512.
+
+Zheng et al @zheng_et_al_2021 present an implementation of the FFT algorithm for ASICs. Their design, notably, supports arbitrary block size, while we fix our block size at 512. They run at a clock frequency of 100 MHz, while our design runs at 50 MHz. However, because their design runs on a RISC-V core, it uses a significant amount of area and power to run the FFT operation. They require, for example, 2.016 W of power, while our design only requires 13 mW.
 
 = Block Level Design
 
