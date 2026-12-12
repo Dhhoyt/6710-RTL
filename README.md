@@ -212,3 +212,70 @@ the shell without an X11 connection.
 Each command prints its run directory under `build/tapeout/`, where the
 logs and generated runsets are saved. The runner needs Python 3.9+ and
 the campus Virtuoso, Calibre, and TSMC 180 nm setup.
+
+### Manual Virtuoso tapeout flow (without `tapeout.py`)
+
+This is the equivalent manual flow for use directly in Virtuoso and Calibre.
+Start from a pad-level `fft_top/layout` that has already passed the pad DRC
+and LVS checks. Keep that cell unchanged; make a new wrapper cell for each
+later stage.
+
+1. **Create the sealed wrapper.** Create `fft_top_sealring/layout` in the
+   project library. Instantiate `fft_top/layout` and
+   `sealring/tsmc_c018_sealring_1p6m/layout`, both with `R0` orientation.
+   Place the sealring at a stable origin, then center the pad-level design in
+   it. Calculate the chip placement by subtracting the chip bounding-box
+   center from the sealring bounding-box center. Verify that the
+   pad-inclusive design is within the 2 mm by 2 mm ring limit.
+
+2. **Locate the ground pad.** Do not infer it from colour or from its
+   position among nearby signal pads. Select the candidate pad and press `q`;
+   confirm that its instance/master is the ground-pad cell and that the
+   associated M6 pin is named `VSS`. Connecting the sealring to a signal pad
+   would create a hard short.
+
+3. **Connect VSS to the sealring.** In the wrapper (not inside the pad or
+   ring master), draw one rectangle on `METAL6 dummy` from the VSS pad to the
+   left sealring dummy-metal segment. It must overlap real M6 metal at both
+   endpoints--edge-touching is not sufficient. First isolate `METAL6 dummy`
+   in the LSW to identify the ring rail, then display `METAL6 pin` to confirm
+   overlap with the pad. Make the bridge direct and rectangular, with real
+   overlap at both ends. Keep it wide enough to satisfy the dummy-metal rules
+   and align it to the manufacturing grid.
+
+4. **Slot a wide bridge.** If the bridge triggers wide-metal rules, make
+   `METAL6 slot` the active layer and add a regular row of slot rectangles
+   wholly inside the bridge. The slot purpose represents cutouts in a wide
+   metal shape; it reduces continuous-metal area while preserving a connected
+   metal path above, below, and around the slots. Leave solid dummy metal at
+   both endpoint overlaps, and size/space the slots according to the DRC deck
+   or an already passing course example. Do not place slots in the sealring or
+   pad master.
+
+5. **Expose the supply labels.** At the sealed-wrapper hierarchy level,
+   ensure `VDD` and `VSS` labels exist on `METAL6 pin` at their respective
+   supply-pad locations. Preserve the pad-level labels too. The full-chip
+   LVS deck must be able to identify the supplies at the layout primary.
+
+6. **Run pre-fill checks.** Run the full-chip DRC on
+   `fft_top_sealring/layout` with
+   `virtuoso/calibre/tsmc180nm_drc_fullchip`. Density and `DOD.R1` results
+   are expected before fill; `MOM.R.2` may be ignored per the course guide.
+   Fix every other error, especially bridge spacing, width, slot, sealring,
+   pad-spacing, short, or open errors. Run LVS with layout primary
+   `fft_top_sealring` and source primary `fft_top`; confirm the result is
+   `CORRECT` and that VSS is connected to the sealring.
+
+7. **Generate and merge fill.** Run both the polyfill and metalfill runsets
+   with `fft_top_sealring` as the layout primary. Import each resulting GDS
+   into a new cell. Create `fft_top_final/layout` and instantiate the sealed
+   cell, polyfill top cell, and metalfill top cell all at `0:0` with `R0`.
+   Their origins and orientations must coincide exactly; do not nudge the
+   generated fill. If the seal-ring cell changes after fill generation,
+   regenerate the affected fill rather than attempting to realign it by eye.
+
+8. **Final signoff and export.** Run full-chip DRC and LVS on
+   `fft_top_final`. After fill, density errors are not acceptable; DRC must
+   be clean and LVS must be `CORRECT`. Inspect the VSS bridge again after
+   fill, then stream out the merged final cell using the required
+   `name1_name2_name3_name4_.gds` filename.
